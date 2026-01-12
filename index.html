@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Sora Tool</title>
+
+<style>
+body{margin:0;background:#f2f2f2;font-family:system-ui}
+.phone{max-width:420px;margin:auto;background:#fff;min-height:100vh;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.15)}
+header{text-align:center;padding:14px}
+#summary{font-weight:900;color:#b30000;margin-bottom:10px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 12px}
+button{border:0;border-radius:8px;padding:10px;font-weight:700;color:#fff;cursor:pointer}
+.red{background:#8b0000}
+.blue{background:#0b84ff}
+.label{text-align:center;font-weight:700;padding:10px}
+main{padding:12px}
+.search{width:100%;padding:8px;border-radius:8px;border:1px solid #ddd;margin-bottom:8px}
+table{width:100%;border-collapse:collapse}
+td{padding:6px;font-size:14px;border-bottom:1px solid #eee}
+.actions{display:flex;flex-direction:column;gap:4px}
+.dot{width:10px;height:10px;border-radius:50%;background:#ccc}
+.dot.posted{background:green}
+textarea{width:100%;height:70px;border-radius:8px;border:1px solid #ddd;padding:8px}
+.hidden{display:none}
+.hist{max-height:120px;overflow:auto;border:1px dashed #ddd;border-radius:6px;padding:6px}
+</style>
+</head>
+
+<body>
+<div class="phone">
+
+<header>
+  <div id="summary">ĐÃ ĐĂNG 0/257 SẢN PHẨM</div>
+
+  <div class="grid">
+    <button class="red" id="randomBtn">Random Sản phẩm</button>
+    <div class="label" id="currentName">Sản phẩm -</div>
+
+    <button class="blue" id="copyVideo">Copy Link Video</button>
+    <button class="blue" id="importPosted">Nhập SP đã đăng</button>
+
+    <button class="blue" id="copyCaption">Copy Caption</button>
+    <button class="blue" id="copyPosted">Copy SP đã đăng</button>
+
+    <button class="blue" id="copyShopee">Copy Link Shopee</button>
+    <button class="blue" id="toggleHistory">Lịch sử</button>
+
+    <button class="blue" id="toggleCaption">Caption/Tên SP</button>
+    <button class="blue" id="clearHistory">Xóa Lịch sử</button>
+  </div>
+</header>
+
+<main>
+  <div id="captionBox" class="hidden">
+    <textarea id="captionText" readonly></textarea>
+  </div>
+
+  <div id="historyBox" class="hidden">
+    <div class="hist" id="historyList"></div>
+  </div>
+
+  <input class="search" id="search" placeholder="Tìm theo số (#1) hoặc từ khóa">
+
+  <table>
+    <tbody id="rows"></tbody>
+  </table>
+</main>
+
+</div>
+
+<script>
+/* ================= DATA ================= */
+const PRODUCTS = [{"id":1,"name":"3 hộp Collagen nước DHC Beauty 7000Plus","drive":"https://drive.google.com/file/d/1nvjN9hZUtCJ30O-_gc--Lq6GG3nvvCxp/view?usp=drivesdk","shopee":"https://shopee.vn/product/44806875/9417574985"},{"id":2,"name":"3 hộp Collagen nước DHC Beauty 7000Plus","drive":"https://drive.google.com/file/d/1FWmj61WlD44l0RYEIoKiUjAa7j15oV-_/view?usp=drivesdk","shopee":"https://shopee.vn/product/44806875/9417574985"},{"id":3,"name":"3 hộp Collagen nước DHC Beauty 7000Plus","drive":"https://drive.google.com/file/d/1nGGx8mpTWTVnzwbKeP5Ky1mcnK038O_j/view?usp=drivesdk","shopee":"https://shopee.vn/product/44806875/9417574985"},{"id":4,"name":"3 hộp Collagen nước DHC Beauty 7000Plus","drive":"https://drive.google.com/file/d/1WnCzCKISP8Tqqsuq69qvxmk38Gi9VIKg/view?usp=drivesdk","shopee":"https://shopee.vn/product/44806875/9417574985"},{"id":5,"name":"3 hộp Collagen nước DHC Beauty 7000Plus","drive":"https://drive.google.com/file/d/1Apyzbcv3gspu7OxH2l4xVyIjf0EDOWai/view?usp=drivesdk","shopee":"https://shopee.vn/product/44806875/9417574985"},{"id":6,"name":"Tăm chỉ nha khoa Famapro cao cấp","drive":"https://drive.google.com/file/d/1n6Ih2vkDl6HD-tEW0bBg0IkJhEf6sdbe/view?usp=drivesdk","shopee":"https://shopee.vn/product/319625063/21473652563"},{"id":7,"name":"Tăm chỉ nha khoa Famapro cao cấp","drive":"https://drive.google.com/file/d/1Vn9C22KopUDJkjxlM9HZ9yTQh-JAvodF/view?usp=drivesdk","shopee":"https://shopee.vn/product/319625063/21473652563"},{"id":8,"name":"Tăm chỉ nha khoa Famapro cao cấp","drive":"https://drive.google.com/file/d/1s66vhYQBlnwawzGv6d7hLZCJebj22PyJ/view?usp=drivesdk","shopee":"https://shopee.vn/product/319625063/21473652563"},{"id":9,"name":"Tăm chỉ nha khoa Famapro cao cấp","drive":"https://drive.google.com/file/d/1hOhjWcW3WG2XQgyOAEUCX0cqNfgsZWPQ/view?usp=drivesdk","shopee":"https://shopee.vn/product/319625063/21473652563"},{"id":10,"name":"Tăm chỉ nha khoa Famapro cao cấp","drive":"https://drive.google.com/file/d/1PaVzAfylnwJn1mPEZqokqQBPzfLzSk6_/view?usp=drivesdk","shopee":"https://shopee.vn/product/319625063/21473652563"},{"id":11,"name":"Viên uống nghệ cô đặc DHC 20 ngày","drive":"https://drive.google.com/file/d/1c75coAjubIJx8lIpt7HdKVXqi1QFNoh6/view?usp=drivesdk","shopee":"https://shopee.vn/product/44806875/6372036509"},{"id":12,"name":"Viên uống nghệ cô đặc DHC 20 ngày","drive":"https://drive.google.com/file/d/1wzlzymrV7AQotfpEeEX-7QMObnNLIT62/view?usp=drivesdk","shopee":"https://shopee.vn/product/44806875/6372036509"},{"id":13,"name":"Viên uống nghệ cô đặc DHC 20 ngày","drive":"https://drive.google.com/file/d/1dw8nZmAP4kim40BS4caCYMO3XuyNqu8P/view?usp=drivesdk","shopee":"https://shopee.vn/product/44806875/6372036509"},{"id":14,"name":"Viên uống nghệ cô đặc DHC 20 ngày","drive":"https://drive.google.com/file/d/1Gj8iOeSDQX_hKm56yqMQ706k4utjHHEy/view?usp=drivesdk","shopee":"https://shopee.vn/product/44806875/6372036509"},{"id":15,"name":"Viên uống nghệ cô đặc DHC 20 ngày","drive":"https://drive.google.com/file/d/1Ex740a88Jdd9WzAU7uoyraVfg8VAe5jq/view?usp=drivesdk","shopee":"https://shopee.vn/product/44806875/6372036509"},{"id":16,"name":"Nước uống Collagen 82X The Pink 100ml","drive":"https://drive.google.com/file/d/1iTzLs5c00O-srT9rmhGW56ApE7CAre4s/view?usp=drivesdk","shopee":"https://shopee.vn/product/556642251/11458597751"},{"id":17,"name":"Nước uống Collagen 82X The Pink 100ml","drive":"https://drive.google.com/file/d/1TNc_EW3IYSHFJM0_V49y4SnJhTp1VAz7/view?usp=drivesdk","shopee":"https://shopee.vn/product/556642251/11458597751"},{"id":18,"name":"Nước uống Collagen 82X The Pink 100ml","drive":"https://drive.google.com/file/d/1kQmYOrrrbGnGOKivjNk3Mug1Dc4AG8C8/view?usp=drivesdk","shopee":"https://shopee.vn/product/556642251/11458597751"},{"id":19,"name":"Nước uống Collagen 82X The Pink 100ml","drive":"https://drive.google.com/file/d/1S3I8o1nDkLvOviT9dYdhDtdcWQdHXrqt/view?usp=drivesdk","shopee":"https://shopee.vn/product/556642251/11458597751"},{"id":20,"name":"Nước uống Collagen 82X The Pink 100ml","drive":"https://drive.google.com/file/d/1P8mm7XHRY88Fqud7V_8MOXlTNxXKpfjd/view?usp=drivesdk","shopee":"https://shopee.vn/product/556642251/11458597751"},{"id":21,"name":"Set 6 lon Collagen 82X Ổi Hồng","drive":"https://drive.google.com/file/d/1uMJ7RvQXOaXNdnYVd53wjK6B-1sCCiKB/view?usp=drivesdk","shopee":"https://shopee.vn/product/556642251/18459744172"},{"id":22,"name":"Set 6 lon Collagen 82X Ổi Hồng","drive":"https://drive.google.com/file/d/1-6fGTLZ1vud8Q5XQW1tTGQX2WWB8u86B/view?usp=drivesdk","shopee":"https://shopee.vn/product/556642251/18459744172"},{"id":23,"name":"Set 6 lon Collagen 82X Ổi Hồng","drive":"https://drive.google.com/file/d/1g1vZB4o81JQ0XJ-Ufj-Ueq2LXWjFPbR2/view?usp=drivesdk","shopee":"https://shopee.vn/product/556642251/18459744172"},{"id":24,"name":"Set 6 lon Collagen 82X Ổi Hồng","drive":"https://drive.google.com/file/d/1lrFNiFZMKSYRAs_u_LixIAOJkKmO00M4/view?usp=drivesdk","shopee":"https://shopee.vn/product/556642251/18459744172"},{"id":25,"name":"Set 6 lon Collagen 82X Ổi Hồng","drive":"https://drive.google.com/file/d/1S9YTUuw7jZQSe2-TAFTs5YjRT-EOcRQX/view?usp=drivesdk","shopee":"https://shopee.vn/product/556642251/18459744172"},{"id":26,"name":"Bộ 10 hộp bông tẩy trang Silcot 82 miếng","drive":"https://drive.google.com/file/d/19WJgFcqdQovSBmcXUZNMurlPcoubXMpG/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/28712857786"},{"id":27,"name":"Bộ 10 hộp bông tẩy trang Silcot 82 miếng","drive":"https://drive.google.com/file/d/1wnoSmyovZiC9WONypadki7rMY2bAs6i0/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/28712857786"},{"id":28,"name":"Bộ 10 hộp bông tẩy trang Silcot 82 miếng","drive":"https://drive.google.com/file/d/1_z33S-tOOMVjaIOFjw0iFgJYA9zM7DAt/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/28712857786"},{"id":29,"name":"Bộ 10 hộp bông tẩy trang Silcot 82 miếng","drive":"https://drive.google.com/file/d/14ib7uRkR9QWuFzUivvPOlyzwhiB044sS/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/28712857786"},{"id":30,"name":"Bộ 10 hộp bông tẩy trang Silcot 82 miếng","drive":"https://drive.google.com/file/d/1tx2Vh6oAUh85qofRc5EyO7LcCvlKPB7n/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/28712857786"},{"id":31,"name":"BVS quần Diana Beauty Hip M-L 12 miếng","drive":"https://drive.google.com/file/d/1GL6ZxZPcsrdIKgZo-3mS-JONcjdo4jZa/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/25570074284"},{"id":32,"name":"BVS hàng ngày Diana Le Parfum Nhài 40 miếng","drive":"https://drive.google.com/file/d/1NxXqUXnY1YBYbz3DM1vaM-KxJeMcI4UY/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/28884713153"},{"id":33,"name":"BVS hàng ngày Diana Le Parfum Nhài 40 miếng","drive":"https://drive.google.com/file/d/1_sLSs9SukAHAHPGPmYUwavwQceTcThxR/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/28884713153"},{"id":34,"name":"BVS hàng ngày Diana Le Parfum Nhài 40 miếng","drive":"https://drive.google.com/file/d/1QlY9bDKsD_XT6N0izlZm__1BQdWJ8sen/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/28884713153"},{"id":35,"name":"BVS hàng ngày Diana Le Parfum Nhài 40 miếng","drive":"https://drive.google.com/file/d/1Y7m91b9AC5UoX9-QMbPb7k9amcOpmaiN/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/28884713153"},{"id":36,"name":"BVS hàng ngày Diana Le Parfum Nhài 40 miếng","drive":"https://drive.google.com/file/d/1Gd6XCV0n3EjuDl3juB-t5OU3Ws0ENNG2/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/28884713153"},{"id":37,"name":"Hộp đựng viên uống chia ngăn DHC (Gift)","drive":"https://drive.google.com/file/d/1xHiR9Ln0okbqVGRXz8WN5NUWlt01saiH/view?usp=drivesdk","shopee":"https://shopee.vn/product/44806875/5816323109"},{"id":38,"name":"Hộp đựng viên uống chia ngăn DHC (Gift)","drive":"https://drive.google.com/file/d/1DE17sw6WOUKiqO3___YApJXWhSuFpkUc/view?usp=drivesdk","shopee":"https://shopee.vn/product/44806875/5816323109"},{"id":39,"name":"Hộp đựng viên uống chia ngăn DHC (Gift)","drive":"https://drive.google.com/file/d/1CG-a4UcCSRKCaIHPSTVzd0RXITA7mw0R/view?usp=drivesdk","shopee":"https://shopee.vn/product/44806875/5816323109"},{"id":40,"name":"Hộp đựng viên uống chia ngăn DHC (Gift)","drive":"https://drive.google.com/file/d/1hntsVeYvePKMnkuB93NfitrVzzX77VSP/view?usp=drivesdk","shopee":"https://shopee.vn/product/44806875/5816323109"},{"id":41,"name":"Hộp đựng viên uống chia ngăn DHC (Gift)","drive":"https://drive.google.com/file/d/1IeqT1CAs0bt1JDQJwDxCN7RaWy2xaXsV/view?usp=drivesdk","shopee":"https://shopee.vn/product/44806875/5816323109"},{"id":42,"name":"Tinh chất dưỡng mi DHC Eyelash Tonic 6.5ml","drive":"https://drive.google.com/file/d/1fIGnpotGx_hOIrPk2rSlcl4tGJUGpIY1/view?usp=drivesdk","shopee":"https://shopee.vn/product/44806875/748726593"},{"id":43,"name":"Tinh chất dưỡng mi DHC Eyelash Tonic 6.5ml","drive":"https://drive.google.com/file/d/140-IT-hFGirZ-Vdlbb1bXpg462xSJFM1/view?usp=drivesdk","shopee":"https://shopee.vn/product/44806875/748726593"},{"id":44,"name":"Tinh chất dưỡng mi DHC Eyelash Tonic 6.5ml","drive":"https://drive.google.com/file/d/1fqk4DaY0j4LXLX_zR4n-VJrx0KDIOjAS/view?usp=drivesdk","shopee":"https://shopee.vn/product/44806875/748726593"},{"id":45,"name":"Tinh chất dưỡng mi DHC Eyelash Tonic 6.5ml","drive":"https://drive.google.com/file/d/1mkvgXRpqJsOylKnPhFGAY51Pf4I4AALt/view?usp=drivesdk","shopee":"https://shopee.vn/product/44806875/748726593"},{"id":46,"name":"Tinh chất dưỡng mi DHC Eyelash Tonic 6.5ml","drive":"https://drive.google.com/file/d/14-zrkTBZLcKhr1BJ6zUtJnSmg4ToKgM-/view?usp=drivesdk","shopee":"https://shopee.vn/product/44806875/748726593"},{"id":47,"name":"Nước Collagen Beauty Drink Ổi hồng 245ml","drive":"https://drive.google.com/file/d/1Qc13SWt6nmCU_9VlN50kSbbnPVXolg9b/view?usp=drivesdk","shopee":"https://shopee.vn/product/556642251/17678338248"},{"id":48,"name":"Nước Collagen Beauty Drink Ổi hồng 245ml","drive":"https://drive.google.com/file/d/1VDuGpL_hZYa9d1ZP_SgJ2-xBzZbtuF9G/view?usp=drivesdk","shopee":"https://shopee.vn/product/556642251/17678338248"},{"id":49,"name":"Nước Collagen Beauty Drink Ổi hồng 245ml","drive":"https://drive.google.com/file/d/1gm2SB2nHBO_fT0uW04xs03Axht3XDyXa/view?usp=drivesdk","shopee":"https://shopee.vn/product/556642251/17678338248"},{"id":50,"name":"Nước Collagen Beauty Drink Ổi hồng 245ml","drive":"https://drive.google.com/file/d/14TBjYP9dbrXcexpoff3KL2n527oIh5dD/view?usp=drivesdk","shopee":"https://shopee.vn/product/556642251/17678338248"},{"id":51,"name":"Nước Collagen Beauty Drink Ổi hồng 245ml","drive":"https://drive.google.com/file/d/11wxD-hfFkiKBfi41RjbSdyTCBJczNeQu/view?usp=drivesdk","shopee":"https://shopee.vn/product/556642251/17678338248"},{"id":52,"name":"Bộ 3 hộp bông tẩy trang Silcot 82 miếng","drive":"https://drive.google.com/file/d/1QnLedMcEZWDs7DrcbAFF3GyHcTVIJlcy/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/18832506960"},{"id":53,"name":"Bộ 3 hộp bông tẩy trang Silcot 82 miếng","drive":"https://drive.google.com/file/d/1xmrpQ0M9cfF-IC_hpaGoK5gL2VmoChMA/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/18832506960"},{"id":54,"name":"Bộ 3 hộp bông tẩy trang Silcot 82 miếng","drive":"https://drive.google.com/file/d/1nBG_iqPuzDFQLv6-bF-zoZS8j7wvXs9w/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/18832506960"},{"id":55,"name":"Bộ 3 hộp bông tẩy trang Silcot 82 miếng","drive":"https://drive.google.com/file/d/1-CY-q0DUxFA07TeXlDobzt8IPUN0EwwO/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/18832506960"},{"id":56,"name":"Bộ 3 hộp bông tẩy trang Silcot 82 miếng","drive":"https://drive.google.com/file/d/1tKWI2T-RxN0_Jymmn7h_2aiVL_1R0ktO/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/18832506960"},{"id":57,"name":"BVS quần Diana Comfy Night 5 miếng","drive":"https://drive.google.com/file/d/1ek0iz9fYwx-LQ8zos9DUQyrYxHWnYJ9g/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/27726573390"},{"id":58,"name":"BVS quần Diana Comfy Night 5 miếng","drive":"https://drive.google.com/file/d/1fEJAxqrfpCy9lla7PLie_4izo-pXFf6e/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/27726573390"},{"id":59,"name":"BVS quần Diana Comfy Night 5 miếng","drive":"https://drive.google.com/file/d/1iZmgA81U8aSavOcG_eQXZrVdHOz6ASxF/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/27726573390"},{"id":60,"name":"BVS quần Diana Comfy Night 5 miếng","drive":"https://drive.google.com/file/d/1mJ3gktfkXNznMF7_-5T6LFd-tlH9b__M/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/27726573390"},{"id":61,"name":"BVS quần Diana Comfy Night 5 miếng","drive":"https://drive.google.com/file/d/1T_4i1Ca8PIi8m98E_jjdZV9WHBY8-X7U/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/27726573390"},{"id":62,"name":"BVS hàng ngày Diana Le Parfum Hồng 40 miếng","drive":"https://drive.google.com/file/d/1YbuVhi99x0gzkpy6WGoSia-huovw5Jrn/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/27934704748"},{"id":63,"name":"BVS hàng ngày Diana Le Parfum Hồng 40 miếng","drive":"https://drive.google.com/file/d/1fo4ivFLJQQY2SEUeYoWnNLvgplArx4Aq/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/27934704748"},{"id":64,"name":"BVS hàng ngày Diana Le Parfum Hồng 40 miếng","drive":"https://drive.google.com/file/d/1O8c97ZVi1lSWwHiHa0WwoYFm4-vY7uG6/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/27934704748"},{"id":65,"name":"BVS hàng ngày Diana Le Parfum Hồng 40 miếng","drive":"https://drive.google.com/file/d/1dYrIqGkqu8xGcfV96pcZ5WO6EWUkO9XZ/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/27934704748"},{"id":66,"name":"BVS hàng ngày Diana Le Parfum Hồng 40 miếng","drive":"https://drive.google.com/file/d/1SBEf1LvR6IrgWXRMiCYQ5aLcYMK9fLcT/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/27934704748"},{"id":67,"name":"Khăn khô lau mặt Silcot 80 miếng","drive":"https://drive.google.com/file/d/1SVlUtop5Cy4DZgL2FAWjc9rPG0k4rO1-/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/51601645036"},{"id":68,"name":"Khăn khô lau mặt Silcot 80 miếng","drive":"https://drive.google.com/file/d/1llFNs4vUr2XjCBQhHc4eiGc-VXWrNh3R/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/51601645036"},{"id":69,"name":"Khăn khô lau mặt Silcot 80 miếng","drive":"https://drive.google.com/file/d/1efvuviUQjR9lezqiEZINPicQunYsgBib/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/51601645036"},{"id":70,"name":"Khăn khô lau mặt Silcot 80 miếng","drive":"https://drive.google.com/file/d/1p4BlgB7ZIi_Vvr6jO25AUY-ObBOXK--2/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/51601645036"},{"id":71,"name":"Khăn khô lau mặt Silcot 80 miếng","drive":"https://drive.google.com/file/d/1afHBAWLbAzn6U9-TMwKGbdNaiKfpHfw5/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/51601645036"},{"id":72,"name":"Combo 10 hộp khẩu trang Famapro VN95","drive":"https://drive.google.com/file/d/1mFadugwzpbvbvcV2ZUIc4vx0ZwV0OycJ/view?usp=drivesdk","shopee":"https://shopee.vn/product/319625063/18817125969"},{"id":73,"name":"Combo 10 hộp khẩu trang Famapro VN95","drive":"https://drive.google.com/file/d/1SSXAo8BVWK5QKHPBUNdyXm0RdMX7gb8g/view?usp=drivesdk","shopee":"https://shopee.vn/product/319625063/18817125969"},{"id":74,"name":"Combo 10 hộp khẩu trang Famapro VN95","drive":"https://drive.google.com/file/d/1Rj1DnS9C3qIHocqoUPSk_WvUlS1M4H8N/view?usp=drivesdk","shopee":"https://shopee.vn/product/319625063/18817125969"},{"id":75,"name":"Combo 10 hộp khẩu trang Famapro VN95","drive":"https://drive.google.com/file/d/1WMvypIcpx4xQYsfX78WQJT9d-jTEmMmV/view?usp=drivesdk","shopee":"https://shopee.vn/product/319625063/18817125969"},{"id":76,"name":"Combo 10 hộp khẩu trang Famapro VN95","drive":"https://drive.google.com/file/d/1eqWEKkQktp-HRTz0V7Y7WmMm-abq5J_l/view?usp=drivesdk","shopee":"https://shopee.vn/product/319625063/18817125969"},{"id":77,"name":"Thùng 30 túi khẩu trang Famapro 4D","drive":"https://drive.google.com/file/d/1e1BUkPTuhqWoUVUCSJPfkp7CwBAf5p3h/view?usp=drivesdk","shopee":"https://shopee.vn/product/319625063/18403061497"},{"id":78,"name":"Thùng 30 túi khẩu trang Famapro 4D","drive":"https://drive.google.com/file/d/1nlasojeKMFsfTdMeWNuVbBMMxit6eKvz/view?usp=drivesdk","shopee":"https://shopee.vn/product/319625063/18403061497"},{"id":79,"name":"Thùng 30 túi khẩu trang Famapro 4D","drive":"https://drive.google.com/file/d/1xx-MVocGOTK7LSMTT17pma70Mwv1McQl/view?usp=drivesdk","shopee":"https://shopee.vn/product/319625063/18403061497"},{"id":80,"name":"Thùng 30 túi khẩu trang Famapro 4D","drive":"https://drive.google.com/file/d/1J2LXiWY5dvLl5oQP0rP_OCZ_WsqqOHeJ/view?usp=drivesdk","shopee":"https://shopee.vn/product/319625063/18403061497"},{"id":81,"name":"Thùng 30 túi khẩu trang Famapro 4D","drive":"https://drive.google.com/file/d/1zpxEK8bUuYe_LKRPbJSt4R5MV_YbkukU/view?usp=drivesdk","shopee":"https://shopee.vn/product/319625063/18403061497"},{"id":82,"name":"Combo 200 khẩu trang Famapro 5D Mask","drive":"https://drive.google.com/file/d/1a2jL-tFjcErHWxs6Nr7bcP6pJTv6US7E/view?usp=drivesdk","shopee":"https://shopee.vn/product/319625063/43165119011"},{"id":83,"name":"Combo 200 khẩu trang Famapro 5D Mask","drive":"https://drive.google.com/file/d/1JW9kbu80h5YjPqXvqPpF37rO0GuQQ8IB/view?usp=drivesdk","shopee":"https://shopee.vn/product/319625063/43165119011"},{"id":84,"name":"Combo 200 khẩu trang Famapro 5D Mask","drive":"https://drive.google.com/file/d/1dR2opCLUoBtSrEcIlQUlIm5TtdzaYzCC/view?usp=drivesdk","shopee":"https://shopee.vn/product/319625063/43165119011"},{"id":85,"name":"Combo 200 khẩu trang Famapro 5D Mask","drive":"https://drive.google.com/file/d/1WCMQd_7hES7ON8JOyyeTrZc9UeednjFK/view?usp=drivesdk","shopee":"https://shopee.vn/product/319625063/43165119011"},{"id":86,"name":"Combo 200 khẩu trang Famapro 5D Mask","drive":"https://drive.google.com/file/d/17R9zi2vB1hDm7KGTetDdHKrAe7hbYp-e/view?usp=drivesdk","shopee":"https://shopee.vn/product/319625063/43165119011"},{"id":87,"name":"Charm son dưỡng DHC (Quà tặng)","drive":"https://drive.google.com/file/d/17rZO2VrygWvTndMZOp0iMlNs5nkK44Gc/view?usp=drivesdk","shopee":"https://shopee.vn/product/44806875/24038502503"},{"id":88,"name":"Charm son dưỡng DHC (Quà tặng)","drive":"https://drive.google.com/file/d/1dOHB_t4uza417c_llrOaLuHCQpczRR1X/view?usp=drivesdk","shopee":"https://shopee.vn/product/44806875/24038502503"},{"id":89,"name":"Charm son dưỡng DHC (Quà tặng)","drive":"https://drive.google.com/file/d/1ipufT2YRD7N7oMwGq8WqI2-fBivbl1p_/view?usp=drivesdk","shopee":"https://shopee.vn/product/44806875/24038502503"},{"id":90,"name":"Charm son dưỡng DHC (Quà tặng)","drive":"https://drive.google.com/file/d/1tWsTfYz5RRoq_Y9wXeJ70CK5dMZFedfn/view?usp=drivesdk","shopee":"https://shopee.vn/product/44806875/24038502503"},{"id":91,"name":"Charm son dưỡng DHC (Quà tặng)","drive":"https://drive.google.com/file/d/14O2rhu0cXcONa7-tOdxYJdNfNM-76w9Q/view?usp=drivesdk","shopee":"https://shopee.vn/product/44806875/24038502503"},{"id":92,"name":"Son dưỡng môi DHC Lip Cream 1.5g","drive":"https://drive.google.com/file/d/1fYs1AIc4PytToMLNGTvQiDdYi-5bUbpL/view?usp=drivesdk","shopee":"https://shopee.vn/product/44806875/40851848527"},{"id":93,"name":"Son dưỡng môi DHC Lip Cream 1.5g","drive":"https://drive.google.com/file/d/1ksoYUStoEyOBTQlm0cxct-GCJnY3I8P-/view?usp=drivesdk","shopee":"https://shopee.vn/product/44806875/40851848527"},{"id":94,"name":"Son dưỡng môi DHC Lip Cream 1.5g","drive":"https://drive.google.com/file/d/10qulyWtMDWME2q01_zhK0EnlrbWoehSm/view?usp=drivesdk","shopee":"https://shopee.vn/product/44806875/40851848527"},{"id":95,"name":"Son dưỡng môi DHC Lip Cream 1.5g","drive":"https://drive.google.com/file/d/1TPo50DF5UTfK9A5H2xf7cj7Hbn2Pfey3/view?usp=drivesdk","shopee":"https://shopee.vn/product/44806875/40851848527"},{"id":96,"name":"Viên uống Canxi DHC Calcium+CBP 60 ngày","drive":"https://drive.google.com/file/d/1mIUfINIgF57CzhzAdapt4N-18rHGf6DJ/view?usp=drivesdk","shopee":"https://shopee.vn/product/44806875/4312519816"},{"id":97,"name":"Viên uống Canxi DHC Calcium+CBP 60 ngày","drive":"https://drive.google.com/file/d/1Ylh2W91R1DZ8-bv2p00yyJ3honft4HO5/view?usp=drivesdk","shopee":"https://shopee.vn/product/44806875/4312519816"},{"id":98,"name":"Viên uống Canxi DHC Calcium+CBP 60 ngày","drive":"https://drive.google.com/file/d/1kz8lJfhjnzaIAKuKwtw62JtGzPEDBxVe/view?usp=drivesdk","shopee":"https://shopee.vn/product/44806875/4312519816"},{"id":99,"name":"Viên uống Canxi DHC Calcium+CBP 60 ngày","drive":"https://drive.google.com/file/d/1wLAbHwenhYEyoISWp5u9uGJZ_NENIigG/view?usp=drivesdk","shopee":"https://shopee.vn/product/44806875/4312519816"},{"id":100,"name":"Viên uống Canxi DHC Calcium+CBP 60 ngày","drive":"https://drive.google.com/file/d/1Drc0-1MbgK0dszAbQnOnn-gvqZQe8_ht/view?usp=drivesdk","shopee":"https://shopee.vn/product/44806875/4312519816"},{"id":101,"name":"Dầu tẩy trang DHC Deep Cleansing Oil 70ml","drive":"https://drive.google.com/file/d/14IFVOmyxSi8djZn-F2uEmGsp7CPwcvR-/view?usp=drivesdk","shopee":"https://shopee.vn/product/44806875/962207570"},{"id":102,"name":"Dầu tẩy trang DHC Deep Cleansing Oil 70ml","drive":"https://drive.google.com/file/d/1U5eCbEwrMpO3ytk2zE6i_ckOqQL76NHO/view?usp=drivesdk","shopee":"https://shopee.vn/product/44806875/962207570"},{"id":103,"name":"Dầu tẩy trang DHC Deep Cleansing Oil 70ml","drive":"https://drive.google.com/file/d/1Id4HW_XQprWLciPV203OwhflWg5pzENI/view?usp=drivesdk","shopee":"https://shopee.vn/product/44806875/962207570"},{"id":104,"name":"Dầu tẩy trang DHC Deep Cleansing Oil 70ml","drive":"https://drive.google.com/file/d/1mGD9ckpKsNMakEiRptyNm2Gmq04NWNu8/view?usp=drivesdk","shopee":"https://shopee.vn/product/44806875/962207570"},{"id":105,"name":"Dầu tẩy trang DHC Deep Cleansing Oil 70ml","drive":"https://drive.google.com/file/d/1uryDR5zUDWHeIQkEUkERfMrNUQFDX1eK/view?usp=drivesdk","shopee":"https://shopee.vn/product/44806875/962207570"},{"id":106,"name":"Dầu tẩy trang DHC Deep Cleansing Oil 200ml","drive":"https://drive.google.com/file/d/1-2qRwyUSFntF6oSQGRjqV6StgvpwWcen/view?usp=drivesdk","shopee":"https://shopee.vn/product/44806875/2217333584"},{"id":107,"name":"Dầu tẩy trang DHC Deep Cleansing Oil 200ml","drive":"https://drive.google.com/file/d/1OwFysObyaeUhISuJEpuLpSxlzo1W01IQ/view?usp=drivesdk","shopee":"https://shopee.vn/product/44806875/2217333584"},{"id":108,"name":"Dầu tẩy trang DHC Deep Cleansing Oil 200ml","drive":"https://drive.google.com/file/d/1yuhgdAcgnyupkIu_MmFLDZSVhiTr4DT6/view?usp=drivesdk","shopee":"https://shopee.vn/product/44806875/2217333584"},{"id":109,"name":"Dầu tẩy trang DHC Deep Cleansing Oil 200ml","drive":"https://drive.google.com/file/d/1bn0KsU5UXr1yfkxGgztDGbBlS8BtGIbw/view?usp=drivesdk","shopee":"https://shopee.vn/product/44806875/2217333584"},{"id":110,"name":"Dầu tẩy trang DHC Deep Cleansing Oil 200ml","drive":"https://drive.google.com/file/d/1nWoqja-FoaOYch-NIWiErchveE_ShkTx/view?usp=drivesdk","shopee":"https://shopee.vn/product/44806875/2217333584"},{"id":111,"name":"Dầu tẩy trang DHC Deep Cleansing Oil 120ml","drive":"https://drive.google.com/file/d/1o1J1MtnEiNYo2KnNxABnNoAUuTpKm_lt/view?usp=drivesdk","shopee":"https://shopee.vn/product/44806875/962207564"},{"id":112,"name":"Dầu tẩy trang DHC Deep Cleansing Oil 120ml","drive":"https://drive.google.com/file/d/12FIOrD4k9fVr2ilqLiH45LoT5rCrcfFj/view?usp=drivesdk","shopee":"https://shopee.vn/product/44806875/962207564"},{"id":113,"name":"Dầu tẩy trang DHC Deep Cleansing Oil 120ml","drive":"https://drive.google.com/file/d/1M2B2_Ipsb4fMQn-ewN2Suwnesv7Bst4-/view?usp=drivesdk","shopee":"https://shopee.vn/product/44806875/962207564"},{"id":114,"name":"Dầu tẩy trang DHC Deep Cleansing Oil 120ml","drive":"https://drive.google.com/file/d/1vLibl4462bwpOwl7__-m-trtGQrt7BsI/view?usp=drivesdk","shopee":"https://shopee.vn/product/44806875/962207564"},{"id":115,"name":"Dầu tẩy trang DHC Deep Cleansing Oil 120ml","drive":"https://drive.google.com/file/d/1kWzz9K540IwYOAramBHbS3jyz6Zw17Xk/view?usp=drivesdk","shopee":"https://shopee.vn/product/44806875/962207564"},{"id":116,"name":"Combo 1 Collagen và 2 Placenta 82X Classic","drive":"https://drive.google.com/file/d/1ZhFl6gLtKd29vvaaNd41sC-U31GN1BYE/view?usp=drivesdk","shopee":"https://shopee.vn/product/556642251/17823815338"},{"id":117,"name":"Combo 1 Collagen và 2 Placenta 82X Classic","drive":"https://drive.google.com/file/d/1oOpOGop7o1Qt9eA7M-LYdpdzlicR0-mm/view?usp=drivesdk","shopee":"https://shopee.vn/product/556642251/17823815338"},{"id":118,"name":"Combo 1 Collagen và 2 Placenta 82X Classic","drive":"https://drive.google.com/file/d/1Ty0t0cCCUXaJlt0-DNU7pyRtBjE_sj_0/view?usp=drivesdk","shopee":"https://shopee.vn/product/556642251/17823815338"},{"id":119,"name":"Bộ 6 hộp bông tẩy trang Silcot 82 miếng","drive":"https://drive.google.com/file/d/1t5hkZefQhu2Fx7g0GX-DKNUNIyVKLbMC/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/14933323664"},{"id":120,"name":"Bộ 6 hộp bông tẩy trang Silcot 82 miếng","drive":"https://drive.google.com/file/d/1M6c_JV2NTNq3PuTdNewtFRrvr72gkFHJ/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/14933323664"},{"id":121,"name":"Bộ 6 hộp bông tẩy trang Silcot 82 miếng","drive":"https://drive.google.com/file/d/1peNF2dDceiv3MTOfdnYncop7NyS2l62m/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/14933323664"},{"id":122,"name":"Bộ 6 hộp bông tẩy trang Silcot 82 miếng","drive":"https://drive.google.com/file/d/1p0aTu2J42zXtf2ybtVtAfrVI-4kojz3m/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/14933323664"},{"id":123,"name":"Bộ 6 hộp bông tẩy trang Silcot 82 miếng","drive":"https://drive.google.com/file/d/1LtSIbxLoHU6nNEW_f3o9H6MBB1wRlTza/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/14933323664"},{"id":124,"name":"Tã dán người lớn Caryn Size XL","drive":"https://drive.google.com/file/d/163tbIICyG6Jk3KoKThQcm1ZhGIbkw4k3/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/24001197132"},{"id":125,"name":"Tã dán người lớn Caryn Size XL","drive":"https://drive.google.com/file/d/1TwagRq9r5GtYtQd1yb8ViceT84DNYF69/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/24001197132"},{"id":126,"name":"Tã dán người lớn Caryn Size XL","drive":"https://drive.google.com/file/d/1auQhARY6QdgE-edkvKmi-JJ5Sz1Pib4-/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/24001197132"},{"id":127,"name":"Tã dán người lớn Caryn Size XL","drive":"https://drive.google.com/file/d/1QD5t9vHvM7GEqfqwUHAu5zZOXF9pWBuk/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/24001197132"},{"id":128,"name":"Tã dán người lớn Caryn Size XL","drive":"https://drive.google.com/file/d/1Rtw1b34eNRCb90I2MTXEIBYpuTVvwaa1/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/24001197132"},{"id":129,"name":"BVS đêm Diana Supernight 35cm 12 miếng","drive":"https://drive.google.com/file/d/1YDkMWwFNFhe-BysDOQelLQHLkAy5pqZo/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/23732725522"},{"id":130,"name":"BVS đêm Diana Supernight 35cm 12 miếng","drive":"https://drive.google.com/file/d/1GfIkEF6wqNzyjRCOEowJvQgs4dwlq4Qn/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/23732725522"},{"id":131,"name":"BVS đêm Diana Supernight 35cm 12 miếng","drive":"https://drive.google.com/file/d/10GFmbHX6Yq0Tnwi8S9nDE1SkCy4eLFOE/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/23732725522"},{"id":132,"name":"BVS đêm Diana Supernight 35cm 12 miếng","drive":"https://drive.google.com/file/d/1n2cGfH0cIrMSEFyWp3e9cp-nmPlpBCjx/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/23732725522"},{"id":133,"name":"BVS đêm Diana Supernight 35cm 12 miếng","drive":"https://drive.google.com/file/d/1IwVV9M__3H3lGs-0nFZyX00kPvNidUyb/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/23732725522"},{"id":134,"name":"BVS Diana Sensi siêu mỏng cánh 20 miếng","drive":"https://drive.google.com/file/d/1FKHHxHsBmUe6pfoQCHi4Mm5s6hfTmrcP/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/19153651878"},{"id":135,"name":"BVS Diana Sensi siêu mỏng cánh 20 miếng","drive":"https://drive.google.com/file/d/14_4HpUCQsoBLm3Msjb8xYF1CBhCkSJIN/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/19153651878"},{"id":136,"name":"BVS Diana Sensi siêu mỏng cánh 20 miếng","drive":"https://drive.google.com/file/d/1hhky1KXdX9uOCyjsZXOIBz_aLMdq3bxU/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/19153651878"},{"id":137,"name":"BVS Diana Sensi siêu mỏng cánh 20 miếng","drive":"https://drive.google.com/file/d/1x-XgHbuCIamswFG4UUGTGjksYK6dh8Eh/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/19153651878"},{"id":138,"name":"BVS Diana Sensi siêu mỏng cánh 20 miếng","drive":"https://drive.google.com/file/d/129xwyNVX8zFOBmEfTiqiJFEcs-XQ0Bcq/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/19153651878"},{"id":139,"name":"Bộ 6 gói BVS Diana không cánh 8 miếng","drive":"https://drive.google.com/file/d/1XYRTRTcttbThsxGRsMHTOItmpKW0wqgU/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/17688153403"},{"id":140,"name":"Bộ 6 gói BVS Diana không cánh 8 miếng","drive":"https://drive.google.com/file/d/1CbuqOkDeojJ-5lTPbTZvZB_fojBOnHsD/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/17688153403"},{"id":141,"name":"Bộ 6 gói BVS Diana không cánh 8 miếng","drive":"https://drive.google.com/file/d/1HF6kHge1NfUQKlDdcWKPxJzyfKYGbuVH/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/17688153403"},{"id":142,"name":"Bộ 6 gói BVS Diana không cánh 8 miếng","drive":"https://drive.google.com/file/d/1ixyOa30Yty1-17kq_nYC-bVd_fdR4pir/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/17688153403"},{"id":143,"name":"Bộ 6 gói BVS Diana không cánh 8 miếng","drive":"https://drive.google.com/file/d/1LdzD2UCg4vMQEtLDAkvtWMp7wiWLEBTU/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/17688153403"},{"id":144,"name":"Tã dán người lớn Caryn Size M","drive":"https://drive.google.com/file/d/1mLLm75fPeXha9aEyBfr7W7aXH0Gxkhcf/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/24801199225"},{"id":145,"name":"Tã dán người lớn Caryn Size M","drive":"https://drive.google.com/file/d/1geAuhTQbj4AG8htbN8EHgpQjBEBhYOok/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/24801199225"},{"id":146,"name":"Tã dán người lớn Caryn Size M","drive":"https://drive.google.com/file/d/1NMotRcQEZcOns6Yc7BCOzr24ryMD6T7a/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/24801199225"},{"id":147,"name":"Tã dán người lớn Caryn Size M","drive":"https://drive.google.com/file/d/1VYWkhtnbKSxO890ZFJd2hcAUYZt99POw/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/24801199225"},{"id":148,"name":"Tã dán người lớn Caryn Size M","drive":"https://drive.google.com/file/d/1Pnr89gt3sUBNtWh-GSGN7VHMADEbSqK6/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/24801199225"},{"id":149,"name":"BVS Diana Sensi Cool Fresh cánh 38 miếng","drive":"https://drive.google.com/file/d/13bpltqSwXnAdOAw_gMRfjHOwfTl_ZJJc/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/26334433944"},{"id":150,"name":"BVS Diana Sensi Cool Fresh cánh 38 miếng","drive":"https://drive.google.com/file/d/1XMCTAFyd1mdCYBedwhd12WZ0WQiXXNEc/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/26334433944"},{"id":151,"name":"BVS đêm Sensi Supernight 29cm 4 miếng","drive":"https://drive.google.com/file/d/1L-y74Ee5a5bGiCgtJPnD3AOfTb-b3vVB/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/10597489313"},{"id":152,"name":"BVS đêm Sensi Supernight 29cm 4 miếng","drive":"https://drive.google.com/file/d/1Z_SjjWyT79GCY6Z1InOB7Baj8fUkIpSY/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/10597489313"},{"id":153,"name":"BVS đêm Sensi Supernight 29cm 4 miếng","drive":"https://drive.google.com/file/d/1s_7khTqo6btN8wu0au6rxwdRsj56ZBq2/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/10597489313"},{"id":154,"name":"BVS đêm Sensi Supernight 29cm 4 miếng","drive":"https://drive.google.com/file/d/1vIJjWnvmCml-3FhThAX-VwqyynqIHwwC/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/10597489313"},{"id":155,"name":"Bảng phấn mắt Focallure 9.6g chống nước","drive":"https://drive.google.com/file/d/13qrRrgbavlEpoGjpNyNYhrRL_0ZOuTzW/view?usp=drivesdk","shopee":"https://shopee.vn/product/182631756/24958322926"},{"id":156,"name":"Bảng phấn mắt Focallure 9.6g chống nước","drive":"https://drive.google.com/file/d/10TFbD6GmXNG_odXelF480vGNN4-fXlwS/view?usp=drivesdk","shopee":"https://shopee.vn/product/182631756/24958322926"},{"id":157,"name":"Bảng phấn mắt Focallure 9.6g chống nước","drive":"https://drive.google.com/file/d/1jVAhVYgcASXZre00gDJ8WyJeB3kiXb6D/view?usp=drivesdk","shopee":"https://shopee.vn/product/182631756/24958322926"},{"id":158,"name":"Bảng phấn mắt Focallure 9.6g chống nước","drive":"https://drive.google.com/file/d/1eglxAtC2dNFunPaeUVdOlnzDCjY0yYN6/view?usp=drivesdk","shopee":"https://shopee.vn/product/182631756/24958322926"},{"id":159,"name":"Bảng phấn mắt Focallure 9.6g chống nước","drive":"https://drive.google.com/file/d/1JQLLQ94_3wFAna0tIT8p6YOPhJtraY9n/view?usp=drivesdk","shopee":"https://shopee.vn/product/182631756/24958322926"},{"id":160,"name":"Máy đo huyết áp Omron HEM-7156T-A Bluetooth","drive":"https://drive.google.com/file/d/1T-uM81vWVmvdgU-24DfsiqnCj11HqEpl/view?usp=drivesdk","shopee":"https://shopee.vn/product/63481848/11495507741"},{"id":161,"name":"Máy đo huyết áp Omron HEM-7156T-A Bluetooth","drive":"https://drive.google.com/file/d/17KkzP-8VW6TLoYgpYhDv_xOKwcAaueMv/view?usp=drivesdk","shopee":"https://shopee.vn/product/63481848/11495507741"},{"id":162,"name":"Máy đo huyết áp Omron HEM-7156T-A Bluetooth","drive":"https://drive.google.com/file/d/1hhTYMcRAjnQp414EPqfkfjx8s-bq4ZHP/view?usp=drivesdk","shopee":"https://shopee.vn/product/63481848/11495507741"},{"id":163,"name":"Máy đo huyết áp Omron HEM-7156T-A Bluetooth","drive":"https://drive.google.com/file/d/1N4_jPrLIPTFC54o1EZjFtDhyevrIXC8q/view?usp=drivesdk","shopee":"https://shopee.vn/product/63481848/11495507741"},{"id":164,"name":"Máy đo huyết áp Omron HEM-7156T-A Bluetooth","drive":"https://drive.google.com/file/d/1Y-_Y15ir-HRzdeyD7VI49WWgopItJtcq/view?usp=drivesdk","shopee":"https://shopee.vn/product/63481848/11495507741"},{"id":165,"name":"Máy đo huyết áp Omron HEM-7141T1 Bluetooth","drive":"https://drive.google.com/file/d/1Bsp2nSVqByBctLHN5xPokMuFUVr8ajRc/view?usp=drivesdk","shopee":"https://shopee.vn/product/63481848/18178550608"},{"id":166,"name":"Máy đo huyết áp Omron HEM-7141T1 Bluetooth","drive":"https://drive.google.com/file/d/1qS_RcDEtv5lCBTGz-oAbU22D3_cJL2Ly/view?usp=drivesdk","shopee":"https://shopee.vn/product/63481848/18178550608"},{"id":167,"name":"Máy đo huyết áp Omron HEM-7141T1 Bluetooth","drive":"https://drive.google.com/file/d/1USx1VinMtxOWStpexEi7UpOS685wdiJh/view?usp=drivesdk","shopee":"https://shopee.vn/product/63481848/18178550608"},{"id":168,"name":"Máy đo huyết áp Omron HEM-7141T1 Bluetooth","drive":"https://drive.google.com/file/d/1RqV-qD_Tcy0tRXzJmlVbcag0TbQQcThZ/view?usp=drivesdk","shopee":"https://shopee.vn/product/63481848/18178550608"},{"id":169,"name":"Máy đo huyết áp Omron HEM-7141T1 Bluetooth","drive":"https://drive.google.com/file/d/1DvotGm7YGhUxtvI1iaDbqn4RJqLe_wIr/view?usp=drivesdk","shopee":"https://shopee.vn/product/63481848/18178550608"},{"id":170,"name":"Nhiệt kế điện tử Omron MC-343F","drive":"https://drive.google.com/file/d/1ExTAQTelzKJRiiJLfIHMJY-IYKk_4HhO/view?usp=drivesdk","shopee":"https://shopee.vn/product/63481848/6519899849"},{"id":171,"name":"Nhiệt kế điện tử Omron MC-343F","drive":"https://drive.google.com/file/d/1SyYd-af0sUkCeRRNnyvC0Ve3xQ46xLAe/view?usp=drivesdk","shopee":"https://shopee.vn/product/63481848/6519899849"},{"id":172,"name":"Nhiệt kế điện tử Omron MC-343F","drive":"https://drive.google.com/file/d/1c3Xycz0szihnbzNmGQ1OWV7AGJwMfVk_/view?usp=drivesdk","shopee":"https://shopee.vn/product/63481848/6519899849"},{"id":173,"name":"Hộp 30 khẩu trang Famapro Cool Mask 6D","drive":"https://drive.google.com/file/d/1a5QIHGhulizL-wi_1-mhe2bfoQwYstWx/view?usp=drivesdk","shopee":"https://shopee.vn/product/319625063/18393496444"},{"id":174,"name":"Hộp 30 khẩu trang Famapro Cool Mask 6D","drive":"https://drive.google.com/file/d/1DXAnoE91mBXmfGJBFzOLOxnKEYUdLldu/view?usp=drivesdk","shopee":"https://shopee.vn/product/319625063/18393496444"},{"id":175,"name":"Hộp 30 khẩu trang Famapro Cool Mask 6D","drive":"https://drive.google.com/file/d/15z42cGtDbNcpUGpLavLFyCjI6vgamZ_d/view?usp=drivesdk","shopee":"https://shopee.vn/product/319625063/18393496444"},{"id":176,"name":"Hộp 30 khẩu trang Famapro Cool Mask 6D","drive":"https://drive.google.com/file/d/1czuIfxZyMmkVCHju-nLnSUWz_TxZeHSA/view?usp=drivesdk","shopee":"https://shopee.vn/product/319625063/18393496444"},{"id":177,"name":"Hộp 30 khẩu trang Famapro Cool Mask 6D","drive":"https://drive.google.com/file/d/1S10I12gmx6BRpjiHE0GZcK-C9pzTbawV/view?usp=drivesdk","shopee":"https://shopee.vn/product/319625063/18393496444"},{"id":178,"name":"Combo 12 hộp khẩu trang Famapro Cô Gái","drive":"https://drive.google.com/file/d/1bkWtTowopDiLtrOybPBfDiAOzzUuzffe/view?usp=drivesdk","shopee":"https://shopee.vn/product/319625063/9722898597"},{"id":179,"name":"Combo 12 hộp khẩu trang Famapro Cô Gái","drive":"https://drive.google.com/file/d/1VNWQ8HqP7eh-m0pCinVvNQnwYSZHtawU/view?usp=drivesdk","shopee":"https://shopee.vn/product/319625063/9722898597"},{"id":180,"name":"Combo 12 hộp khẩu trang Famapro Cô Gái","drive":"https://drive.google.com/file/d/1diI6Z88Ont8XRTHvptfWpTl1EbtmfYVk/view?usp=drivesdk","shopee":"https://shopee.vn/product/319625063/9722898597"},{"id":181,"name":"Combo 12 hộp khẩu trang Famapro Cô Gái","drive":"https://drive.google.com/file/d/1g_Ui6EvYo2buBDc0zV1hFtpQ6mLbcroz/view?usp=drivesdk","shopee":"https://shopee.vn/product/319625063/9722898597"},{"id":182,"name":"Combo 12 hộp khẩu trang Famapro Cô Gái","drive":"https://drive.google.com/file/d/1m5Cw5NElwjz8dZ6ZeabHi-HjAfrb3SFc/view?usp=drivesdk","shopee":"https://shopee.vn/product/319625063/9722898597"},{"id":183,"name":"Hộp 10 khẩu trang Famapro 5D dây vải","drive":"https://drive.google.com/file/d/1ACvwfoem4pkQJknjekxLJIrV6EC14Phn/view?usp=drivesdk","shopee":"https://shopee.vn/product/319625063/5180451207"},{"id":184,"name":"Hộp 10 khẩu trang Famapro 5D dây vải","drive":"https://drive.google.com/file/d/1_-ZQmWZu5TMuzxkLTwolPSAxVkwZao1o/view?usp=drivesdk","shopee":"https://shopee.vn/product/319625063/5180451207"},{"id":185,"name":"Hộp 10 khẩu trang Famapro 5D dây vải","drive":"https://drive.google.com/file/d/11sAtAhTeMfL-usPgly-kUR9wNIaBmeUx/view?usp=drivesdk","shopee":"https://shopee.vn/product/319625063/5180451207"},{"id":186,"name":"Hộp 10 khẩu trang Famapro 5D dây vải","drive":"https://drive.google.com/file/d/1FG5q17eqo5bXQqhw61DdE2BCFs8t2jBi/view?usp=drivesdk","shopee":"https://shopee.vn/product/319625063/5180451207"},{"id":187,"name":"Hộp 10 khẩu trang Famapro 5D dây vải","drive":"https://drive.google.com/file/d/1wuH00JEOv1JY6BfzUcaBV3x_04_XlxyG/view?usp=drivesdk","shopee":"https://shopee.vn/product/319625063/5180451207"},{"id":188,"name":"Thùng 100 hộp khẩu trang Famapro 5D","drive":"https://drive.google.com/file/d/1C98Pt_9vfjpl7Vc9yZugqB0JfHPTOfTN/view?usp=drivesdk","shopee":"https://shopee.vn/product/319625063/11050151594"},{"id":189,"name":"Thùng 100 hộp khẩu trang Famapro 5D","drive":"https://drive.google.com/file/d/1eNVrtun6Hz3yWpTNRyds3LOmWf6CpGBz/view?usp=drivesdk","shopee":"https://shopee.vn/product/319625063/11050151594"},{"id":190,"name":"Thùng 100 hộp khẩu trang Famapro 5D","drive":"https://drive.google.com/file/d/10ttn9PvS3_Wz9pvaRguHpc-gkOPzSRTi/view?usp=drivesdk","shopee":"https://shopee.vn/product/319625063/11050151594"},{"id":191,"name":"Thùng 100 hộp khẩu trang Famapro 5D","drive":"https://drive.google.com/file/d/1LuWjBVOrkp-12gbaqqJa8D3tYb43kV_z/view?usp=drivesdk","shopee":"https://shopee.vn/product/319625063/11050151594"},{"id":192,"name":"Thùng 100 hộp khẩu trang Famapro 5D","drive":"https://drive.google.com/file/d/1Ry8mio9f88SxZowVMB_7_vmfwyPsPBlg/view?usp=drivesdk","shopee":"https://shopee.vn/product/319625063/11050151594"},{"id":193,"name":"Thùng 50 hộp khẩu trang Famapro VN95","drive":"https://drive.google.com/file/d/1RzOjWznBfz-Jkyp4YZlSeTmlhFUG5AFM/view?usp=drivesdk","shopee":"https://shopee.vn/product/319625063/8193949840"},{"id":194,"name":"Thùng 50 hộp khẩu trang Famapro VN95","drive":"https://drive.google.com/file/d/1mxRBMonZqTrSeXAycZ7Ysx7cIm8y8sd5/view?usp=drivesdk","shopee":"https://shopee.vn/product/319625063/8193949840"},{"id":195,"name":"Thùng 50 hộp khẩu trang Famapro VN95","drive":"https://drive.google.com/file/d/1h7kXR3QJBbZsNacbDNHk_BWACImdHuye/view?usp=drivesdk","shopee":"https://shopee.vn/product/319625063/8193949840"},{"id":196,"name":"Thùng 50 hộp khẩu trang Famapro VN95","drive":"https://drive.google.com/file/d/1S4l0ru8Xfbq-dzS5u90YmVwD6B-TfuRI/view?usp=drivesdk","shopee":"https://shopee.vn/product/319625063/8193949840"},{"id":197,"name":"Thùng 50 hộp khẩu trang Famapro VN95","drive":"https://drive.google.com/file/d/12fwEB2p-zZchgCJRWpNC8bn3X2CfmLTJ/view?usp=drivesdk","shopee":"https://shopee.vn/product/319625063/8193949840"},{"id":198,"name":"BVS Diana siêu thấm siêu mỏng cánh 20 miếng","drive":"https://drive.google.com/file/d/1bI8HouVVeIpOLIyRILrAJUbd3hiiVI2U/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/3302679551"},{"id":199,"name":"BVS Diana siêu thấm siêu mỏng cánh 20 miếng","drive":"https://drive.google.com/file/d/1NuQPr2oIv2d_eXz_OIubaIsX8IgGhMmW/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/3302679551"},{"id":200,"name":"BVS Diana siêu thấm siêu mỏng cánh 20 miếng","drive":"https://drive.google.com/file/d/1U2y3sHJm4817rIDSKIw1TjZ01RrEoTFc/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/3302679551"},{"id":201,"name":"BVS Diana siêu thấm siêu mỏng cánh 20 miếng","drive":"https://drive.google.com/file/d/1_r7V8N6PBEWYjE6MdMQu4420atTb131Z/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/3302679551"},{"id":202,"name":"BVS Diana siêu thấm siêu mỏng cánh 20 miếng","drive":"https://drive.google.com/file/d/1HMVFYerCiW4Ks1TEj5PVBjRobYjPVhG9/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/3302679551"},{"id":203,"name":"BVS đêm Diana Supernight 29cm 4 miếng","drive":"https://drive.google.com/file/d/1lzf3znbMlWT9osZCs5M5UPuVKHi7PFQH/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/3458898706"},{"id":204,"name":"BVS đêm Diana Supernight 29cm 4 miếng","drive":"https://drive.google.com/file/d/1n-XRfUIYNCZycRc4jbfqisw56Vezl5up/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/3458898706"},{"id":205,"name":"BVS đêm Diana Supernight 29cm 4 miếng","drive":"https://drive.google.com/file/d/1mTex57nstCfgGq10D4NmsU_7yeQ5ui-w/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/3458898706"},{"id":206,"name":"BVS đêm Diana Supernight 29cm 4 miếng","drive":"https://drive.google.com/file/d/12aM1_q6QHilio-PTd9NrFPS9Gh62JTAV/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/3458898706"},{"id":207,"name":"BVS quần Diana Comfy Night M-L 18 miếng","drive":"https://drive.google.com/file/d/1tzRrXs663B6dsIvfzoY8CFC7trsmeYMS/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/40452264540"},{"id":208,"name":"Combo 10 hộp khẩu trang Famapro 5D vải","drive":"https://drive.google.com/file/d/1kHkWpzY7XLhLzgor4jk3nOKjy0GUfVt_/view?usp=drivesdk","shopee":"https://shopee.vn/product/319625063/18215189147"},{"id":209,"name":"Combo 10 hộp khẩu trang Famapro 5D vải","drive":"https://drive.google.com/file/d/1y0u4Ipf6Wn9UGum1n7Wr62aHzLMPRUza/view?usp=drivesdk","shopee":"https://shopee.vn/product/319625063/18215189147"},{"id":210,"name":"Combo 10 hộp khẩu trang Famapro 5D vải","drive":"https://drive.google.com/file/d/1xsOh8O3aMyUnZjOLjic-YlzuqHav5EXB/view?usp=drivesdk","shopee":"https://shopee.vn/product/319625063/18215189147"},{"id":211,"name":"Combo 10 hộp khẩu trang Famapro 5D vải","drive":"https://drive.google.com/file/d/1pDba3ppcGCTWrPFPhz6f09r5tIzkGnlQ/view?usp=drivesdk","shopee":"https://shopee.vn/product/319625063/18215189147"},{"id":212,"name":"Combo 10 hộp khẩu trang Famapro 5D vải","drive":"https://drive.google.com/file/d/1GiluwMt9ZlEaAM43BuhfG7LRczWdmjqT/view?usp=drivesdk","shopee":"https://shopee.vn/product/319625063/18215189147"},{"id":213,"name":"Combo 3 chai Collagen và Placenta 82X","drive":"https://drive.google.com/file/d/1jt4rNio98504uPRBIuznhmN4_EJhNNx6/view?usp=drivesdk","shopee":"https://shopee.vn/product/556642251/11377895115"},{"id":214,"name":"Combo 3 chai Collagen và Placenta 82X","drive":"https://drive.google.com/file/d/1rn_d1SscmASHk89T_RhNEYRqZgKzrPKf/view?usp=drivesdk","shopee":"https://shopee.vn/product/556642251/11377895115"},{"id":215,"name":"Combo 3 chai Collagen và Placenta 82X","drive":"https://drive.google.com/file/d/15ZNQ2mb6f1Qh0K47O-JljXSFJHXuz1y1/view?usp=drivesdk","shopee":"https://shopee.vn/product/556642251/11377895115"},{"id":216,"name":"Combo 3 chai Collagen và Placenta 82X","drive":"https://drive.google.com/file/d/1Z93J37wOufkonzBHslxYS06DObG-h31M/view?usp=drivesdk","shopee":"https://shopee.vn/product/556642251/11377895115"},{"id":217,"name":"Viên uống bổ sung sắt DHC 60 ngày","drive":"https://drive.google.com/file/d/13G6d55BtSliZ28s773U8ucVow01ZRrlY/view?usp=drivesdk","shopee":"https://shopee.vn/product/44806875/43565287465"},{"id":218,"name":"Viên uống bổ sung sắt DHC 60 ngày","drive":"https://drive.google.com/file/d/1Y-hhGY4aRWYUm4hWQ7doQw6mvnUXlZmU/view?usp=drivesdk","shopee":"https://shopee.vn/product/44806875/43565287465"},{"id":219,"name":"Viên uống bổ sung sắt DHC 60 ngày","drive":"https://drive.google.com/file/d/1SYahSOmVVjA7HiJV1wHtwUXttAHOXxJs/view?usp=drivesdk","shopee":"https://shopee.vn/product/44806875/43565287465"},{"id":220,"name":"Viên uống bổ sung sắt DHC 60 ngày","drive":"https://drive.google.com/file/d/1KXN5y2FAQE9bBWkyuJYjVM8G89dYPQKZ/view?usp=drivesdk","shopee":"https://shopee.vn/product/44806875/43565287465"},{"id":221,"name":"Hộp 50 khẩu trang Famapro vải SMS","drive":"https://drive.google.com/file/d/187LuJU48Y1ilR1W1m0tiO_l0h07tIwFG/view?usp=drivesdk","shopee":"https://shopee.vn/product/319625063/21377026411"},{"id":222,"name":"Hộp 50 khẩu trang Famapro vải SMS","drive":"https://drive.google.com/file/d/1VJq62TjAut4mXOjGJxWc4nw9VKpCAfyw/view?usp=drivesdk","shopee":"https://shopee.vn/product/319625063/21377026411"},{"id":223,"name":"Hộp 50 khẩu trang Famapro vải SMS","drive":"https://drive.google.com/file/d/1WqHiiBCMnVpzBWESrycQOIJIKEHOhGC3/view?usp=drivesdk","shopee":"https://shopee.vn/product/319625063/21377026411"},{"id":224,"name":"Hộp 50 khẩu trang Famapro vải SMS","drive":"https://drive.google.com/file/d/1el6YeLfEWGGEkJLNgO5-SGupsWg3zvDn/view?usp=drivesdk","shopee":"https://shopee.vn/product/319625063/21377026411"},{"id":225,"name":"Hộp 50 khẩu trang Famapro vải SMS","drive":"https://drive.google.com/file/d/1WZfFnCeOrmsBv8rW0Met-cXceQh1X6oA/view?usp=drivesdk","shopee":"https://shopee.vn/product/319625063/21377026411"},{"id":226,"name":"Son dưỡng môi DHC Lip Cream 1.5g","drive":"https://drive.google.com/file/d/1DZiy9-_jRzSUR2bTQv_828L1mdx9bx72/view?usp=drivesdk","shopee":"https://shopee.vn/product/44806875/40851848527"},{"id":227,"name":"Son dưỡng môi DHC Lip Cream 1.5g","drive":"https://drive.google.com/file/d/1ea9W6_SuLe5yiLaxNM_haHpDeaEz-71X/view?usp=drivesdk","shopee":"https://shopee.vn/product/44806875/40851848527"},{"id":228,"name":"Son dưỡng môi DHC Lip Cream 1.5g","drive":"https://drive.google.com/file/d/173FvKdUY-I1U3uHYUscvt9ddAKiSpA8P/view?usp=drivesdk","shopee":"https://shopee.vn/product/44806875/40851848527"},{"id":229,"name":"Son dưỡng môi DHC Lip Cream 1.5g","drive":"https://drive.google.com/file/d/16hKyv28t4ZkbUolPmUQzmhYpnK-qo_j3/view?usp=drivesdk","shopee":"https://shopee.vn/product/44806875/40851848527"},{"id":230,"name":"Combo 10 gói khăn ướt Fressi Care","drive":"https://drive.google.com/file/d/13SNxKxXJN5lWEfS5tHM37fu_AeBWvk8c/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/19232504714"},{"id":231,"name":"Combo 10 gói khăn ướt Fressi Care","drive":"https://drive.google.com/file/d/1Q3McwgtHlAbPVqKLe1xLCx1mAJ-r520u/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/19232504714"},{"id":232,"name":"Combo 10 gói khăn ướt Fressi Care","drive":"https://drive.google.com/file/d/1Z-gXpFGPF3q2ZeYEGHwDKG2K6qAv64Jd/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/19232504714"},{"id":233,"name":"Combo 10 gói khăn ướt Fressi Care","drive":"https://drive.google.com/file/d/1MVJ6TMbYtBT8189MRJslwD4E5uUWh33M/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/19232504714"},{"id":234,"name":"Bộ 10 hộp bông Silcot Premium 66 miếng","drive":"https://drive.google.com/file/d/1kuyWOP154xJcRdrxo0SuHUIYztJMVPmi/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/28962858024"},{"id":235,"name":"Bộ 10 hộp bông Silcot Premium 66 miếng","drive":"https://drive.google.com/file/d/1-xfJ7vjrVvONV9i09NTcSUWKOkPKghpy/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/28962858024"},{"id":236,"name":"Bộ 10 hộp bông Silcot Premium 66 miếng","drive":"https://drive.google.com/file/d/1PYluo8WBoVx28gP0rhrO74Xi7n3ZbLR_/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/28962858024"},{"id":237,"name":"Bộ 10 hộp bông Silcot Premium 66 miếng","drive":"https://drive.google.com/file/d/1cd070qZTve-qZsoN3F13y2Q77bRM6Lq5/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/28962858024"},{"id":238,"name":"Bộ 10 hộp bông Silcot Premium 66 miếng","drive":"https://drive.google.com/file/d/1kiFmJIXNskgGEd0nPSGogZc3TeZtsBTd/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/28962858024"},{"id":239,"name":"Combo khẩu trang Famapro 9A 5 lớp","drive":"https://drive.google.com/file/d/1PEkkJ9hMINTIwZA4Q5uPSEfXxhiq6j3R/view?usp=drivesdk","shopee":"https://shopee.vn/product/319625063/24273003500"},{"id":240,"name":"Combo khẩu trang Famapro 9A 5 lớp","drive":"https://drive.google.com/file/d/1HWCnWf1ks4JIHZnfR9JqPpkzU2-ie2OV/view?usp=drivesdk","shopee":"https://shopee.vn/product/319625063/24273003500"},{"id":241,"name":"Combo khẩu trang Famapro 9A 5 lớp","drive":"https://drive.google.com/file/d/1YsFbaxhiipjLWokJDOvpUXcDQjKqxVLP/view?usp=drivesdk","shopee":"https://shopee.vn/product/319625063/24273003500"},{"id":242,"name":"Combo khẩu trang Famapro 9A 5 lớp","drive":"https://drive.google.com/file/d/1pqRFJlnSDKM4YW1aXnsqz2xIYExL5bmB/view?usp=drivesdk","shopee":"https://shopee.vn/product/319625063/24273003500"},{"id":243,"name":"Combo khẩu trang Famapro 9A 5 lớp","drive":"https://drive.google.com/file/d/16cfcjZWBnJ75HaQo7czC5PmSy_m-VDaU/view?usp=drivesdk","shopee":"https://shopee.vn/product/319625063/24273003500"},{"id":244,"name":"Hộp 50 khẩu trang Famapro Cô Gái","drive":"https://drive.google.com/file/d/1WquKLlpR9lXGPsM9EFgQKIDsLeaU4sf1/view?usp=drivesdk","shopee":"https://shopee.vn/product/319625063/8113381309"},{"id":245,"name":"Hộp 50 khẩu trang Famapro Cô Gái","drive":"https://drive.google.com/file/d/1pu8REK6cpS7-oLAfLUcAfBfR5gQtVZKf/view?usp=drivesdk","shopee":"https://shopee.vn/product/319625063/8113381309"},{"id":246,"name":"Combo 5 hộp khẩu trang Famapro 7D Fit","drive":"https://drive.google.com/file/d/1r8ecEkzF_80Q3_TwuEhhqVNnoFMGoRj6/view?usp=drivesdk","shopee":"https://shopee.vn/product/319625063/18043712008"},{"id":247,"name":"Combo 5 hộp khẩu trang Famapro 7D Fit","drive":"https://drive.google.com/file/d/1nE5WnryNsXGWVEWi3X840bQ0Fu4IsVQ7/view?usp=drivesdk","shopee":"https://shopee.vn/product/319625063/18043712008"},{"id":248,"name":"Combo 5 hộp khẩu trang Famapro 7D Fit","drive":"https://drive.google.com/file/d/1wyVcIsE3cpwOZmMAqtCUi4LclPWsuWy5/view?usp=drivesdk","shopee":"https://shopee.vn/product/319625063/18043712008"},{"id":249,"name":"Combo 5 hộp khẩu trang Famapro 7D Fit","drive":"https://drive.google.com/file/d/1TSgHSPFy4aLFKYrOpHP3BIhRKm4sgGHw/view?usp=drivesdk","shopee":"https://shopee.vn/product/319625063/18043712008"},{"id":250,"name":"Túi tăm bông Nam Anh Famapro","drive":"https://drive.google.com/file/d/1wipJZzMcxu94NiSHJvDahnHEB3rctLqh/view?usp=drivesdk","shopee":"https://shopee.vn/product/319625063/20277241422"},{"id":251,"name":"Túi tăm bông Nam Anh Famapro","drive":"https://drive.google.com/file/d/1dPvfUoV4wam6vyhMKsgDW7IU_BpwZJvb/view?usp=drivesdk","shopee":"https://shopee.vn/product/319625063/20277241422"},{"id":252,"name":"Túi tăm bông Nam Anh Famapro","drive":"https://drive.google.com/file/d/130B9t6VS6OTFjyfFZbeI_AWSiYRQ06Dx/view?usp=drivesdk","shopee":"https://shopee.vn/product/319625063/20277241422"},{"id":253,"name":"Túi tăm bông Nam Anh Famapro","drive":"https://drive.google.com/file/d/1ZTOhRhThfJZcc8Lr41qu_ZUQ9PvkMH6H/view?usp=drivesdk","shopee":"https://shopee.vn/product/319625063/20277241422"},{"id":254,"name":"Bộ 10 hộp bông Silcot Premium 66 miếng","drive":"https://drive.google.com/file/d/17ygax7pGnX99ihEcNZuKRrKdfDC-iqjy/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/17120609588"},{"id":255,"name":"Bộ 10 hộp bông Silcot Premium 66 miếng","drive":"https://drive.google.com/file/d/1hWqLzk1yEQgXklfW08OFG5_u_f-QCT_m/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/17120609588"},{"id":256,"name":"Bộ 10 hộp bông Silcot Premium 66 miếng","drive":"https://drive.google.com/file/d/1HUymDmPZJJO0klCxujh1tiynEFDUvEwv/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/17120609588"},{"id":257,"name":"Bộ 10 hộp bông Silcot Premium 66 miếng","drive":"https://drive.google.com/file/d/1nRGjpB11yQIzOXUCN9xoI-DBB6ASr-pM/view?usp=drivesdk","shopee":"https://shopee.vn/product/63524190/17120609588"}];
+let posted = JSON.parse(localStorage.getItem('posted')||'{}');
+let history = JSON.parse(localStorage.getItem('history')||'[]');
+let current = null;
+
+/* ================= CAPTION GENERATOR ================= */
+const captionTemplates = [
+  "Săn sale chính hãng {name} giá tốt",
+  "Deal hời cực sốc {name} chính hãng",
+  "Giá rẻ bất ngờ cho {name} chính hãng",
+  "Giảm sâu số lượng có hạn {name}",
+  "Đừng bỏ lỡ {name} giá cực hời",
+  "Siêu ưu đãi {name} chính hãng hôm nay",
+  "Mua ngay {name} với giá siêu rẻ",
+  "Sản phẩm hot {name} giảm mạnh",
+  "Giá sốc hôm nay cho {name}",
+  "Mua liền tay {name} giá ưu đãi",
+  "Flash sale cực khủng cho {name} chính hãng",
+"Nhanh tay chốt đơn {name} siêu ưu đãi",
+"Mua {name} hôm nay – nhận giá hời liền tay",
+"Cơ hội vàng săn {name} chính hãng giá rẻ",
+"Chớp ngay deal ngon cho {name}",
+"Giảm sốc cực sâu {name} chính hãng hôm nay",
+"Hàng hot {name} đang giảm giá cực mạnh",
+"Đặt nhanh kẻo lỡ {name} giá tốt nhất",
+"Săn ngay {name} chính hãng – deal cực hời",
+"Giá hủy diệt cho {name} chỉ hôm nay",
+"Cực phẩm {name} chính hãng giảm đến 50%",
+"Đại tiệc sale – {name} giá rẻ không tưởng",
+"Sắm liền {name} – ưu đãi đang chờ",
+"Đặc biệt hôm nay: {name} chính hãng siêu sale",
+"Siêu phẩm {name} giá tốt nhất thị trường",
+"Chỉ hôm nay: săn {name} giá sốc không giới hạn",
+"Giảm giá cực đỉnh – {name} chính hãng chờ bạn",
+"Deal ngon bất ngờ cho {name} siêu hot",
+"Cơ hội hiếm có – {name} giá giảm cực sâu",
+"Săn ngay {name} chính hãng – giá mềm bất ngờ",
+"Bắt trend liền tay với {name} chính hãng",
+"Giá ưu đãi đặc biệt cho tín đồ săn sale {name}",
+"Giảm sâu chưa từng có – {name} chờ bạn rinh",
+"Deal ngon khó cưỡng cho {name} chính hãng",
+"Thời điểm vàng để mua {name} giá rẻ",
+"Săn ngay {name} chính hãng – càng mua càng lời",
+"Mở bán cực hot – {name} giảm giá khủng",
+"Không thể tin nổi – {name} giá thấp kỷ lục",
+"Giảm giá cực đại – cơ hội sở hữu {name}",
+"Nhanh tay đặt {name} – ưu đãi giới hạn",
+"Mua {name} hôm nay, nhận quà liền tay",
+"Ưu đãi bùng nổ cho {name} chính hãng",
+"Săn deal nửa giá cho {name} – chỉ hôm nay",
+"Giảm mạnh mừng sale – {name} giá quá hời",
+"Hàng hot {name} – giá chỉ bằng nửa thị trường",
+"Cơ hội cuối cùng sở hữu {name} giá siêu hời",
+"Siêu sale chính hãng {name} – săn ngay kẻo lỡ",
+"Giá tụt sàn cho {name} chính hãng cực chất",
+"Giảm ngay hôm nay – {name} chính hãng giá mềm",
+"Mua {name} bây giờ – nhận ưu đãi khủng liền tay",
+"Chỉ hôm nay: {name} giảm giá cực hấp dẫn",
+"Đừng chần chừ – {name} đang sale cực khủng",
+"Ưu đãi khủng nhất tháng cho {name} chính hãng",
+"Giá giảm chạm đáy – {name} hot nhất hôm nay",
+"Săn deal {name} nhanh tay kẻo hết hàng",
+"Giảm giá khủng – cơ hội sở hữu {name} chính hãng",
+"Hàng xịn {name} giá rẻ bất ngờ, mua ngay!",
+"Chớp cơ hội – {name} chính hãng đang đại hạ giá",
+"Mua liền tay {name}, ưu đãi khủng chờ bạn",
+"Giảm giá chưa từng thấy cho {name}",
+"Deal cực chất – {name} giá siêu ưu đãi",
+"Cực phẩm {name} – giá chỉ bằng 1/2 hôm nay",
+"Nhanh tay rước {name} – giá giảm cực mạnh",
+"Hạ giá toàn sàn – {name} chính hãng giảm sâu",
+"Không thể bỏ qua: {name} đang sale cháy hàng",
+"Giảm giá cực sốc, săn ngay {name} chính hãng",
+"Hàng hot {name} chính hãng, mua sớm lời to",
+"Đặt ngay {name} – deal ngon đang đợi",
+"Cực kỳ hấp dẫn – {name} giá thấp chưa từng",
+"Siêu khuyến mãi {name}, giá chỉ hôm nay thôi!",
+"Giá cực mềm cho {name} – săn ngay kẻo lỡ!",
+"Mua {name} hôm nay, tiết kiệm liền tay",
+"Hàng chính hãng {name} – deal ngon đang đợi",
+"Siêu deal nổ tung – {name} giảm giá ngập tràn",
+"Không mua hôm nay là tiếc – {name} giá rẻ bất ngờ",
+"Cơn mưa ưu đãi đổ bộ – {name} chính hãng giảm mạnh",
+"Deal cực hot – {name} chính hãng giá cực rẻ",
+"Thời gian có hạn – nhanh tay đặt {name}",
+"Săn sale sập sàn với {name} chính hãng",
+"Độc quyền hôm nay – {name} giảm giá siêu sâu",
+"Hàng hot giảm giá – {name} chính hãng giá hời",
+"Giá giảm cực mạnh – mua {name} càng sớm càng lời",
+"Rinh liền tay {name} chính hãng – siêu ưu đãi đang chờ",
+"Cơ hội có một không hai – {name} giảm khủng",
+"Giảm giá cực hot cho fan của {name}",
+"Mở sale toàn sàn – {name} chính hãng giá cực thấp",
+"Giá rẻ bất ngờ, {name} chính hãng chờ bạn săn",
+"Đặt nhanh – {name} chính hãng đang giảm cực sốc",
+"Siêu ưu đãi chỉ 24h – {name} giá hời khó tin",
+"Hàng hot nhất tuần – {name} chính hãng giảm sâu bất ngờ",
+"Săn giá hời cho {name} – cơ hội chỉ có hôm nay",
+"Chốt đơn nhanh tay, {name} đang giảm cực khủng",
+"Giá rẻ đến khó tin – {name} chính hãng đang hot",
+"Ưu đãi cực lớn – {name} chính hãng chờ bạn rước",
+"Deal khủng bất ngờ – {name} sale toàn sàn",
+"Hàng xịn {name} – mua ngay kẻo lỡ cơ hội",
+"Giảm sâu chạm đáy – {name} giá quá hời",
+"Đặt {name} ngay hôm nay, hưởng ưu đãi sốc",
+"Sản phẩm {name} đang giảm giá cực kỳ hấp dẫn",
+"Siêu sale chính hãng – {name} giá rẻ hết nấc",
+"Nhanh tay kẻo hết – {name} đang cháy hàng",
+"Giảm khủng chưa từng có – {name} hot trend 2025",
+"Deal cực hời – {name} chính hãng giá siêu tốt",
+"Giảm giá ngập tràn – {name} chính hãng đồng loạt sale",
+"Giá hời bất ngờ cho fan trung thành của {name}",
+"Mua {name} hôm nay – tiết kiệm cực lớn",
+"Ưu đãi có hạn – {name} giá tốt nhất trong năm",
+"Cực deal đang chờ – {name} giảm giá siêu sâu",
+"Cập bến kho sale – {name} chính hãng giá cực sốc",
+"Mở bát tháng mới với {name} – giá ưu đãi siêu ngon",
+"Chốt deal liền tay – {name} giá mềm chưa từng thấy",
+"Cực phẩm {name} chính hãng – giảm sâu tới bến",
+"Giá ưu đãi chạm sàn – {name} hot nhất hôm nay",
+"Sắm ngay {name}, nhận deal cực lời",
+"Đừng ngó lơ – {name} chính hãng đang giảm cực mạnh",
+"Mua {name} chính hãng hôm nay – giá giảm tới đáy",
+"Deal ngon ngất ngây – {name} giá hời siêu khủng",
+"Chương trình sốc: {name} giảm giá toàn sàn",
+"Cơn bão sale đổ bộ – {name} giá siêu rẻ",
+"Hàng hot {name} – giá cực ưu đãi chỉ trong hôm nay",
+"Cơ hội săn {name} chính hãng với giá cực lời",
+"Săn deal siêu tốc – {name} giảm đến không ngờ",
+"Mua {name} càng sớm, giá càng tốt",
+"Đại hạ giá toàn shop – {name} chính hãng siêu hot",
+"Chỉ còn vài suất ưu đãi cho {name}",
+"Mua ngay {name} – giá tốt bất ngờ đang chờ bạn",
+"Giảm giá sâu nhất tháng – {name} chính hãng siêu ưu đãi",
+"Săn deal vàng cho {name}, tiết kiệm cực lớn",
+"Đặc quyền hôm nay: {name} giảm giá cực hấp dẫn",
+"Giá ngon không tưởng – {name} chính hãng chỉ còn hôm nay",
+"Lướt thấy {name} là auto thả tim ❤️ – giá này mà không chốt thì hơi phí!",
+"Giá mềm như bánh flan 🍮 – {name} chính hãng đang chờ bạn rước!",
+"Đừng để {name} nằm giỏ quá lâu 😭 – sale xong là bay mất đó!",
+"Team săn sale đâu rồi, {name} đang xả hàng kìa 🔥",
+"Nghe nói ai chốt {name} hôm nay là hên cả tuần 😉",
+"Giảm giá sốc quá trời 😱 – {name} chính hãng rẻ như cho!",
+"Giá này không mua {name} là bỏ lỡ chân ái luôn á 😍",
+"Thề luôn, giá {name} này còn rẻ hơn ly trà sữa 🧋",
+"Chậm tay là out game 😤 – {name} chính hãng đang cháy hàng rồi!",
+"Ai chốt nhanh thì lời, ai chần chừ là tiếc 😆 – {name} siêu ưu đãi!",
+"Sale to bằng cái trời 🌤 – {name} chính hãng hạ giá cực mạnh!",
+"Deal ngon hơn người yêu cũ 💔 – {name} giá siêu hời luôn nha!",
+"Không tin nổi luôn 😱 – {name} giảm sâu hơn cả lòng đại dương!",
+"Cảnh báo: {name} đang hot, xem xong là auto muốn mua 😜",
+"Vừa đẹp, vừa rẻ, lại chính hãng – {name} chứ còn ai!",
+"Bấm vào xem thử thôi mà lỡ tay chốt {name} luôn 😅",
+"Mấy anh chị ơi, {name} giảm sốc quá, chậm tay là mất tiêu 🏃‍♀️",
+"Cảnh báo ví mỏng 💸 – {name} giá hời quá khó cưỡng!",
+"Mua {name} hôm nay, mai khỏi hối hận 😎",
+"Giảm giá thật hay mơ vậy trời 😍 – {name} chính hãng siêu rẻ luôn!",
+"Lướt Shopee thấy {name} giảm giá mà tim muốn rớt luôn 😍",
+"Ai đang on Shopee mà chưa chốt {name} là bỏ lỡ deal ngon nha 😜",
+"Mấy chị em ơi, Shopee báo tin vui nè – {name} đang sale siêu to khổng lồ 🎉",
+"Đang tám trên Shopee mà thấy giá {name} vậy là phải dừng tám để chốt đơn liền 🤭",
+"Hàng chính hãng {name} đang hot rần rần trên Shopee luôn đó 🔥",
+"Shopee réo tên bạn rồi kìa 😆 – {name} đang giảm giá cực hời!",
+"Coi chừng lướt Shopee xong auto nghèo vì {name} rẻ quá 😂",
+"Deal nóng hổi vừa thổi vừa mua 😍 – {name} chính hãng trên Shopee",
+"Bỏ qua {name} hôm nay, mai lên Shopee lại tiếc đứt ruột 😭",
+"Ai đang Shopee rảnh tay thì ghé liền, {name} đang sale shock kìa 🔥",
+"Báo động đỏ trên Shopee 🚨 – {name} giảm giá cực mạnh!",
+"Shopee hôm nay nhộn nhịp quá trời, {name} cháy đơn rồi kìa 💥",
+"Không nói nhiều, deal {name} này Shopee phải gọi là ‘đỉnh của chóp’ 🤩",
+"Tag ngay người yêu Shopee vào xem {name}, giá ngon quá nè 😆",
+"Shopee sáng nay toàn thấy người ta khoe chốt {name} 😭 mình chưa kịp mua!",
+"Shopee thông báo: {name} vừa cập bến sale siêu hot 🔥",
+"Cứ mở Shopee là thấy deal ngon – đặc biệt là {name} này luôn nha 💙",
+"Thời tiết nóng mà deal Shopee còn nóng hơn 🥵 – {name} chính hãng giảm cực sâu!",
+"Mấy bạn Shopee đừng ngủ quên, {name} đang cháy hàng rồi đó 🏃‍♀️",
+"Không đùa đâu nha, {name} đang là top trending Shopee luôn á 😍",
+"Trời ơi, hàng {name} em mới về, đẹp xuất sắc luôn 🥰 ai chốt trước em để riêng nè!",
+"Không dám nói quá chứ {name} lần này hot thiệt sự 🔥 chậm tay là hết hàng nha!",
+"Em nói thật, giá {name} này mà không mua là uổng lắm luôn á 😭",
+"Mấy chị ơi, {name} chính hãng em đang sale nè, giá hời quá trời luôn 😍",
+"Tay em run khi thấy giá {name} luôn 🥲 – quá rẻ, chốt nhanh kẻo hết!",
+"Còn đúng vài món {name} thôi đó nha 😭 ai thương thì chốt liền tay giúp em!",
+"Khách quen Shopee nhà em hôm nay ai cũng chốt {name}, còn chị chưa chốt là thiệt đó 😆",
+"Hàng xịn {name} mà giá thì dễ thương lắm nè 💕 nhắn em liền để em giữ cho nha!",
+"Em không nói nhiều, {name} giảm giá thật rồi nha 😱 ai tin nhắn đầu tiên là có deal tốt nhất!",
+"Ai hỏi hoài {name} đâu thì nay em báo tin vui nè 🎉 – hàng về full mẫu luôn!",
+"Chốt {name} sớm đi mấy chị, mai em hết hàng là tiếc lắm đó 😅",
+"Em nói thiệt, deal {name} này ngon hơn người yêu cũ 😜",
+"Shopee nhà em đang cháy đơn vì {name} đó nha, ai chưa chốt thì lẹ lên 💨",
+"Cả Shopee nhà em đang nhộn nhịp vì {name}, ai chưa có là lạc hậu liền 😆",
+"Hàng chính hãng {name}, giá em thương lắm 🥹 chốt sớm em free ship cho luôn!",
+"Mấy anh chị đừng lướt qua, {name} đang sale hời lắm á 😍",
+"Hôm nay em mood đẹp nên giảm thêm cho ai chốt {name} sớm nha 😘",
+"Chỉ còn vài chiếc {name} cuối cùng thôi đó 😭 – ai cần em giữ giùm liền!",
+"Em vừa khui thùng {name}, mùi hàng mới thơm phức luôn 😆 ai chốt thì em quay video gửi liền!",
+"Cảnh báo: {name} nhà em đang cháy đơn 🔥 – ai lỡ tay chậm là đợi chuyến sau luôn nha!",
+"Đừng lướt nữa 😤 – quay lại chốt {name} liền, kẻo mai hết em không cứu được đâu nha!",
+"Cảnh báo cháy đơn 🔥 – ai chưa chốt {name} là auto tiếc luôn á!",
+"Giá này mà không chốt là giận đó nha 😭 – em nói thiệt luôn á!",
+"Mấy anh chị ơi, {name} đang hot hòn họt nè 🔥 chốt nhanh kẻo trễ!",
+"Còn đúng 5 cái {name} thôi đó 😱 – em không dọa đâu, thật luôn á!",
+"Chốt liền tay đi, deal {name} này không lặp lại lần 2 đâu 😜",
+"Em không nói nhiều đâu, ai chốt sớm là lời to luôn 💰",
+"Mấy chị mà lăn tăn là mất liền á 😭 – {name} đang cháy hàng thật sự!",
+"Ai đọc tới đây mà chưa chốt {name} thì gan thiệt đó 😆",
+"Chốt lẹ đi nè, lát em khóa đơn rồi khỏi kêu em giữ nha 😏",
+"Thề luôn, ai chốt {name} hôm nay là lời gấp đôi mai luôn 😎",
+"Không chốt bây giờ, lát thấy 'hết hàng' lại khóc ròng đó 🥹",
+"Nhanh tay kẻo bay, {name} bên em chạy đơn như bay luôn 🚀",
+"Em đang gói hàng {name} mỏi tay luôn 😅 – ai chưa có thì chốt lẹ em giữ cho nha!",
+"Ai chốt đầu tiên em tặng thêm quà xịn luôn 🎁 – nhanh tay nào!",
+"Chốt liền đừng nghĩ nhiều – {name} hot vậy không mua thì tiếc đó 😍",
+"Đừng chờ mai, {name} hôm nay sale cực khủng 😭 – mai là giá khác liền!",
+"Inbox em liền tay nha 💬 – chậm là khỏi còn {name} mà chốt luôn á!",
+"Chốt lẹ giúp em, {name} này bán nhanh như bánh mì nóng luôn 🥐",
+"Chốt càng nhanh, giá càng mềm nha 😜 – {name} chính hãng xịn khỏi bàn!",
+"Còn đúng vài món {name} cuối cùng thôi nha 😭 – ai chưa chốt là mai khóc thật đó!",
+"Đang gói đơn mà tay run luôn 🫣 – {name} bán nhanh quá trời ơi!",
+"Mấy anh chị đừng lăn tăn nữa, {name} này mà hết em không biết tìm đâu ra luôn 😭",
+"Chốt lẹ kẻo hối hận, {name} bên em trôi nhanh hơn người yêu cũ 💨",
+"Thề luôn, deal {name} này không chốt là ngủ cũng thấy tiếc 😅",
+"Em cảnh báo trước rồi nha 😆 – {name} sắp cháy hàng thật sự đó!",
+"Ai đọc tới đây mà chưa nhắn em chốt {name} là gan to dữ luôn 😜",
+"Chốt lẹ đi mấy chị ơi, lát em off Shopee là hết sạch luôn đó 😭",
+"Giá này em mà không đăng sớm là bị khách la 😭 – {name} rẻ bất ngờ luôn!",
+"Mấy đơn {name} bay vèo vèo 🚀 – ai chưa chốt là trễ chuyến nha!",
+"Ai chốt nhanh em thương, em tặng thêm món nhỏ xinh luôn 🎁",
+"Đừng để em phải nhắn lại 'hết hàng rồi nha' 😢 – {name} sắp bay hết!",
+"Em nói nhỏ thôi 🤫 – {name} hôm nay sale bí mật, chốt nhanh mới kịp!",
+"Không nói nhiều, giá {name} này chỉ có hôm nay – mai là hết sạch 😭",
+"Ai chốt trước em ship trước nha 🚚 – chậm tay là phải đợi đợt sau luôn đó!",
+"Chốt liền tay đi mấy chị ơi 😍 – hàng xịn, giá rẻ, em nói thiệt luôn á!",
+"Đơn {name} chạy nhanh như tin đồn luôn 😆 – ai chưa chốt là mất liền nha!",
+"Inbox em lẹ kẻo trễ 💬 – {name} đang cháy hàng quá trời luôn!",
+"Giá này mà không chốt là em dỗi luôn á 😤",
+"Nhanh tay giúp em chốt đơn nha 😘 – {name} hôm nay hot quá trời luôn!"
+];
+
+const hashtagPool = [
+  "#KOLUytin",
+  "#HangMoiVe",
+  "#Shopxuhuong",
+  "#LuotVuiMuaLien",
+  "#VideohangTieudung",
+  "#VideohangDoisong",
+  "#VideohangGiadung",
+  "#VideohangMypham",
+  "#VideohangLamdep",
+  "#sandealcungkol",
+  "#KOLreview",
+  "#ShopeeVideo",
+  "#ShopeeCreator",
+  "#VideoReview",
+  "#SanSale",
+  "#DealHot",
+  "#GiaTot"
+];
+
+function rand(arr){return arr[Math.floor(Math.random()*arr.length)]}
+function randHashtags(n=3){
+  const pool=[...hashtagPool], out=[];
+  while(out.length<n && pool.length){
+    out.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
+  }
+  return out.join(" ");
+}
+function generateCaption(name){
+  return rand(captionTemplates).replace("{name}",name) + " " + randHashtags(3);
+}
+
+/* ================= MOBILE SAFE COPY ================= */
+function copyToClipboard(text){
+  if(!text) return false;
+  try{
+    const ta=document.createElement("textarea");
+    ta.value=text;
+    ta.style.position="fixed";
+    ta.style.top="0";
+    ta.style.left="0";
+    ta.style.opacity="0";
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    ta.setSelectionRange(0,ta.value.length);
+    const ok=document.execCommand("copy");
+    document.body.removeChild(ta);
+    return ok;
+  }catch(e){
+    console.error("COPY FAIL",e);
+    return false;
+  }
+}
+
+/* ================= UI ================= */
+const rowsEl=document.getElementById("rows");
+const summary=document.getElementById("summary");
+const currentName=document.getElementById("currentName");
+const captionText=document.getElementById("captionText");
+
+function save(){
+  localStorage.setItem("posted",JSON.stringify(posted));
+  localStorage.setItem("history",JSON.stringify(history));
+}
+
+function updateSummary(){
+  summary.textContent=
+    "ĐÃ ĐĂNG "+
+    Object.keys(posted).filter(i=>posted[i]).length+
+    "/"+PRODUCTS.length+" SẢN PHẨM";
+}
+
+function render(){
+  rowsEl.innerHTML="";
+  const q=document.getElementById("search").value.toLowerCase();
+  PRODUCTS
+    .filter(p=>!q||p.name.toLowerCase().includes(q)||("#"+p.id)===q)
+    .forEach(p=>{
+      const tr=document.createElement("tr");
+      tr.innerHTML=`
+        <td><div class="dot ${posted[p.id]?'posted':''}"></div></td>
+        <td>#${p.id}</td>
+        <td>${p.name}</td>
+        <td class="actions">
+          <button class="blue" onclick="show(${p.id})">Hiển thị</button>
+          <button class="blue" onclick="unmark(${p.id})">Đánh dấu chưa đăng</button>
+        </td>`;
+      rowsEl.appendChild(tr);
+    });
+}
+
+function show(id){
+  const p=PRODUCTS.find(x=>x.id===id);
+  current=id;
+  currentName.textContent="Sản phẩm "+id;
+  captionText.value=generateCaption(p.name);
+  history.unshift("Hiển thị SP "+id);
+  save();render();
+}
+
+function unmark(id){
+  posted[id]=false;
+  save();render();updateSummary();
+}
+
+/* ================= EVENTS ================= */
+document.getElementById("randomBtn").onclick=()=>{
+  const list=PRODUCTS.filter(p=>!posted[p.id]);
+  const src=list.length?list:PRODUCTS;
+  show(src[Math.floor(Math.random()*src.length)].id);
+};
+
+document.getElementById("copyVideo").onclick=()=>{
+  if(!current)return;
+  const p=PRODUCTS.find(x=>x.id===current);
+  copyToClipboard(p.drive);
+  posted[current]=true;
+  updateSummary();save();
+};
+
+document.getElementById("copyShopee").onclick=()=>{
+  if(!current)return;
+  copyToClipboard(PRODUCTS.find(p=>p.id===current).shopee);
+};
+
+document.getElementById("copyCaption").onclick=()=>{
+  if(!current)return;
+  const p=PRODUCTS.find(x=>x.id===current);
+  const cap=generateCaption(p.name);
+  captionText.value=cap;
+  copyToClipboard(cap);
+};
+
+document.getElementById("toggleCaption").onclick=()=>captionBox.classList.toggle("hidden");
+document.getElementById("toggleHistory").onclick=()=>historyBox.classList.toggle("hidden");
+document.getElementById("clearHistory").onclick=()=>{
+  history=[];posted={};
+  save();render();updateSummary();
+};
+
+document.getElementById("search").oninput=render;
+
+updateSummary();render();
+</script>
+
+</body>
+</html>
